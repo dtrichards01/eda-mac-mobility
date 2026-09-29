@@ -1,5 +1,7 @@
 # eda-mac-mobility
 
+Private repo: https://github.com/dtrichards01/eda-mac-mobility
+
 Track **MAC + IP endpoint attachment** from the Nokia EDA NCP Client Table. **InfluxDB is the answer.** One native Export writes that table on each change and again every 60 seconds. Prometheus Remote Write and Kafka stay running so you can demo those paths and show why the history is this Export.
 
 **InfluxDB UI:** [docs/influxdb-install.md](docs/influxdb-install.md) · open with `.\scripts\open-influxdb-windows.ps1` → http://127.0.0.1:8086  
