@@ -1,0 +1,18 @@
+# Namespaced Export: path omits .namespace. on-change plus a 60s sample so the
+# pipe can be checked without waiting for the next spoof.
+apiVersion: influxdb.eda.nokia.com/v1alpha1
+kind: Export
+metadata:
+  name: ncp-client-networks
+  namespace: clab-3-tier-leaf-spine-dcgw
+spec:
+  description: NCP Client Table attachment history
+  enabled: true
+  exports:
+    query:
+      - path: .clienttables.networks
+        mode: both
+        period: 60s
+  servers:
+    - name: influx
+      bucket: mac-mobility

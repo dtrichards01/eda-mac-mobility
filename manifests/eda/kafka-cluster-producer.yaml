@@ -1,0 +1,27 @@
+# EDA Kafka Exporter — on-change EDB streams for MAC mobility + ops signals.
+apiVersion: kafka.eda.nokia.com/v1
+kind: ClusterProducer
+metadata:
+  name: eda-oss-streams
+  namespace: eda-system
+spec:
+  brokers: kafka.eda-telemetry.svc.cluster.local:9092
+  requiredAcks: waitForLocal
+  maxRetry: 3
+  timeout: 10s
+  compressionCodec: gzip
+  exports:
+    - topic: alarms
+      path: .namespace.alarms.v1.alarm
+      mode: onChange
+    - topic: deviations
+      path: .namespace.resources.cr.core_eda_nokia_com.v1.deviation
+      mode: onChange
+    - topic: ncp-client-networks
+      path: .namespace.clienttables.networks
+      mode: onChange
+      where: (.namespace.name = "clab-3-tier-leaf-spine-dcgw")
+    - topic: srl-mac-table
+      path: .namespace.node.srl.network-instance.bridge-table.mac-table.mac
+      mode: onChange
+      where: (.namespace.name = "clab-3-tier-leaf-spine-dcgw")

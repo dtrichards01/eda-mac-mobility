@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: eda-monitoring
+resources:
+  - deployment.yaml
+  - service.yaml
+configMapGenerator:
+  - name: grafana-datasources
+    files:
+      - prometheus.yaml=datasources/prometheus.yaml
+  - name: grafana-dashboard-provider
+    files:
+      - default.yaml=dashboards-provider/default.yaml
+  - name: grafana-dashboards
+    files:
+      - mac-mobility.json=dashboards/mac-mobility.json

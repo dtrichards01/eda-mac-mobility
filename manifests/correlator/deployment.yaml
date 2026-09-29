@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mac-move-correlator
+  namespace: eda-monitoring
+  labels:
+    app: mac-move-correlator
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mac-move-correlator
+  template:
+    metadata:
+      labels:
+        app: mac-move-correlator
+    spec:
+      serviceAccountName: mac-move-correlator
+      initContainers:
+        - name: bootstrap
+          image: python:3.12-slim
+          command:
+            - /bin/bash
+            - -c
+            - |
+              set -euo pipefail
+              apt-get update -qq
+              apt-get install -y -qq curl ca-certificates >/dev/null
+              curl -fsSLk -o /tools/kubectl \
+                "https://dl.k8s.io/release/v1.31.0/bin/linux/amd64/kubectl"
+              chmod +x /tools/kubectl
+              pip install --no-cache-dir --trusted-host pypi.org --trusted-host files.pythonhosted.org \
+                --target /tools/python prometheus-client==0.21.1
+              touch /tools/ready
+          volumeMounts:
+            - name: tools
+              mountPath: /tools
+      containers:
+        - name: correlator
+          image: python:3.12-slim
+          command:
+            - /bin/bash
+            - -c
+            - |
+              set -euo pipefail
+              export PATH="/tools:${PATH}"
+              export PYTHONPATH="/tools/python"
+              exec python3 /app/mac-move-correlator.py
+          env:
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            - name: PUSHGATEWAY_URL
+              value: pushgateway.eda-monitoring.svc.cluster.local:9091
+            - name: POLL_INTERVAL
+              value: "10"
+            - name: STATE_FILE
+              value: /data/mac-attachment-state.json
+            - name: FABRIC_NS
+              value: clab-3-tier-leaf-spine-dcgw
+          volumeMounts:
+            - name: script
+              mountPath: /app
+              readOnly: true
+            - name: state
+              mountPath: /data
+            - name: tools
+              mountPath: /tools
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+      volumes:
+        - name: script
+          configMap:
+            name: mac-move-correlator
+        - name: state
+          emptyDir: {}
+        - name: tools
+          emptyDir: {}
+

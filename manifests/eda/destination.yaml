@@ -1,0 +1,12 @@
+apiVersion: remotewrite.eda.nokia.com/v1
+kind: Destination
+metadata:
+  name: prometheus
+  namespace: clab-3-tier-leaf-spine-dcgw
+spec:
+  url: http://prometheus.eda-monitoring.svc.cluster.local:9090/api/v1/write
+  writeOptions:
+    bufferSize: 100
+    flushInterval: 30s
+    maxRetries: 3
+    timeout: 15s

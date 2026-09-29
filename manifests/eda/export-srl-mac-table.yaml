@@ -1,0 +1,24 @@
+# SRL MAC table — full per-leaf FDB (learnt + EVPN remote copies on every leaf).
+# NOT authoritative for attachment — use NCP .namespace.clienttables.networks for node+port.
+# Prometheus: no type label — expect N-1 EVPN ghosts in an N-leaf service. Filter type=learnt in Kafka consumer.
+# EQL `type = learnt` in where returns empty on 26.8.1 — do not use in Export/ClusterProducer where.
+apiVersion: remotewrite.eda.nokia.com/v1
+kind: Export
+metadata:
+  name: srl-mac-table
+  namespace: clab-3-tier-leaf-spine-dcgw
+spec:
+  destinations:
+    - prometheus
+  exports:
+    - path: .namespace.node.srl.network-instance.bridge-table.mac-table.mac
+      metricName:
+        regex: ".*"
+        replacement: srl_mac_table
+      mode: periodic-on-change
+      interval: 30s
+      where: (.namespace.name = "clab-3-tier-leaf-spine-dcgw")
+      labels:
+        static:
+          - name: source
+            value: srl-mac-table

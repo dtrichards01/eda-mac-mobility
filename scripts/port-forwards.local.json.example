@@ -1,0 +1,30 @@
+{
+  "forwards": [
+    {
+      "id": "mcp-client",
+      "name": "EDA MCP Web Chat",
+      "enabled": true,
+      "context": "kind-eda-demo-wsl2",
+      "namespace": "eda-system",
+      "resource": "svc/eda-mcp-client",
+      "localPort": 5173,
+      "remotePort": 5173,
+      "healthUrl": "http://127.0.0.1:5173/",
+      "openUrl": "http://127.0.0.1:5173",
+      "project": "eda-mcp-client"
+    },
+    {
+      "id": "netbox",
+      "name": "NetBox",
+      "enabled": true,
+      "context": "kind-eda-demo-wsl2",
+      "namespace": "netbox",
+      "resource": "svc/netbox",
+      "localPort": 8000,
+      "remotePort": 8000,
+      "healthUrl": "http://127.0.0.1:8000/login/",
+      "openUrl": "http://127.0.0.1:8000",
+      "project": "netbox"
+    }
+  ]
+}

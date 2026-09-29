@@ -1,0 +1,5 @@
+from(bucket: "mac-mobility")
+  |> range(start: -30m)
+  |> filter(fn: (r) => r._measurement == "namespace_clienttables_networks")
+  |> filter(fn: (r) => r._field == "normalized_node" or r._field == "normalized_interface" or r._field == "provider-networks_node" or r._field == "provider-networks_interface")
+  |> keep(columns: ["_time", "_field", "_value", "networks_mac", "networks_ip"])

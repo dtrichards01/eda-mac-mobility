@@ -1,0 +1,47 @@
+# Kafka-API broker (Redpanda CE) — lightweight single-node lab broker.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kafka
+  namespace: eda-telemetry
+  labels:
+    app: kafka
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kafka
+  template:
+    metadata:
+      labels:
+        app: kafka
+    spec:
+      containers:
+        - name: kafka
+          image: docker.redpanda.com/redpandadata/redpanda:v24.2.4
+          args:
+            - redpanda
+            - start
+            - --kafka-addr internal://0.0.0.0:9092
+            - --advertise-kafka-addr internal://kafka.eda-telemetry.svc.cluster.local:9092
+            - --mode dev-container
+            - --smp
+            - "1"
+            - --memory
+            - 512M
+            - --overprovisioned
+            - --default-log-level=warn
+          ports:
+            - name: kafka
+              containerPort: 9092
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 768Mi
+          readinessProbe:
+            tcpSocket:
+              port: 9092
+            initialDelaySeconds: 10
+            periodSeconds: 10

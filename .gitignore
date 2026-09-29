@@ -1,0 +1,7 @@
+.env
+*.log
+.DS_Store
+.lab/
+scripts/port-forwards.local.json
+__pycache__/
+*.pyc

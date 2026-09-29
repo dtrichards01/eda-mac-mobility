@@ -1,0 +1,10 @@
+# Expose Redpanda Console via EDA API (works from Windows browser at :9443).
+# URL: https://127.0.0.1:9443/core/httpproxy/v1/kafka-console/
+apiVersion: core.eda.nokia.com/v1
+kind: HttpProxy
+metadata:
+  name: kafka-console
+  namespace: eda-system
+spec:
+  authType: atDestination
+  rootUrl: http://redpanda-console.eda-telemetry.svc.cluster.local:8080/

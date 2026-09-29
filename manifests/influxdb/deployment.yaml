@@ -1,0 +1,79 @@
+# InfluxDB OSS 2.7 — free, MIT. Matches the EDA exporter (org + bucket + token).
+# Lab-only admin token. Same value as manifests/influx-export/secret.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: influxdb
+  labels:
+    app: influxdb
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: influxdb
+  template:
+    metadata:
+      labels:
+        app: influxdb
+    spec:
+      securityContext:
+        fsGroup: 1000
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+      containers:
+        - name: influxdb
+          image: influxdb:2.7
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8086
+          env:
+            - name: DOCKER_INFLUXDB_INIT_MODE
+              value: setup
+            - name: DOCKER_INFLUXDB_INIT_USERNAME
+              value: admin
+            - name: DOCKER_INFLUXDB_INIT_PASSWORD
+              value: eda-lab-influx
+            - name: DOCKER_INFLUXDB_INIT_ORG
+              value: eda
+            - name: DOCKER_INFLUXDB_INIT_BUCKET
+              value: mac-mobility
+            - name: DOCKER_INFLUXDB_INIT_ADMIN_TOKEN
+              value: eda-mac-mobility-lab-token
+            - name: DOCKER_INFLUXDB_INIT_RETENTION
+              value: 30d
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 20
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/influxdb2
+            - name: config
+              mountPath: /etc/influxdb2
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: influxdb-data
+        - name: config
+          persistentVolumeClaim:
+            claimName: influxdb-config

@@ -1,0 +1,13 @@
+apiVersion: influxdb.eda.nokia.com/v1alpha1
+kind: Server
+metadata:
+  name: influx
+  namespace: clab-3-tier-leaf-spine-dcgw
+spec:
+  url: http://influxdb.eda-monitoring.svc.cluster.local:8086
+  org: eda
+  credentialsSecret: influx-token
+  batchSize: 100
+  flushTimer: 10s
+  timestampPrecision: milliseconds
+  useGzip: false

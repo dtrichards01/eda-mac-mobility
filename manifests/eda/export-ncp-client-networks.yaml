@@ -1,0 +1,30 @@
+# NCP Client Table — authoritative endpoint attachment (one row per MAC+IP).
+# labels.dynamic: node + interface are top-level on the NCP row (Queries UI / normalized view).
+apiVersion: remotewrite.eda.nokia.com/v1
+kind: Export
+metadata:
+  name: ncp-client-networks
+  namespace: clab-3-tier-leaf-spine-dcgw
+spec:
+  destinations:
+    - prometheus
+  exports:
+    - path: .namespace.clienttables.networks
+      metricName:
+        regex: ".*"
+        replacement: ncp_client_networks
+      mode: periodic
+      interval: 30s
+      where: (.namespace.name = "clab-3-tier-leaf-spine-dcgw")
+      labels:
+        static:
+          - name: source
+            value: ncp
+          - name: client_table
+            value: networks
+        dynamic:
+          # Queries UI shows node/interface on the row (normalized view); join via same path.
+          - path: .namespace.clienttables.networks
+            field: node
+          - path: .namespace.clienttables.networks
+            field: interface

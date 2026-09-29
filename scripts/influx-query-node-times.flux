@@ -1,0 +1,6 @@
+from(bucket: "mac-mobility")
+  |> range(start: -3h)
+  |> filter(fn: (r) => r._measurement == "namespace_clienttables_networks")
+  |> filter(fn: (r) => r._field == "normalized_node")
+  |> keep(columns: ["_time", "_value", "networks_mac", "networks_ip"])
+  |> sort(columns: ["_time"])

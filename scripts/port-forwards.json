@@ -1,0 +1,60 @@
+{
+  "defaults": {
+    "context": "kind-eda-demo-wsl2",
+    "bindAddress": "127.0.0.1",
+    "watchIntervalSeconds": 15,
+    "healthTimeoutSeconds": 3,
+    "startTimeoutSeconds": 25
+  },
+  "forwards": [
+    {
+      "id": "grafana",
+      "name": "Grafana MAC Mobility",
+      "enabled": true,
+      "namespace": "eda-monitoring",
+      "resource": "svc/grafana",
+      "localPort": 3000,
+      "remotePort": 3000,
+      "healthUrl": "http://127.0.0.1:3000/api/health",
+      "openUrl": "http://127.0.0.1:3000/d/eda-mac-mobility/eda-mac-mobility",
+      "project": "eda-mac-mobility"
+    },
+    {
+      "id": "prometheus",
+      "name": "Prometheus (lab TSDB)",
+      "enabled": true,
+      "namespace": "eda-monitoring",
+      "resource": "svc/prometheus",
+      "localPort": 9090,
+      "remotePort": 9090,
+      "healthUrl": "http://127.0.0.1:9090/-/ready",
+      "openUrl": "http://127.0.0.1:9090",
+      "project": "eda-mac-mobility"
+    },
+    {
+      "id": "influxdb",
+      "name": "InfluxDB OSS 2.7",
+      "enabled": true,
+      "namespace": "eda-monitoring",
+      "resource": "svc/influxdb",
+      "localPort": 8086,
+      "remotePort": 8086,
+      "healthUrl": "http://127.0.0.1:8086/health",
+      "openUrl": "http://127.0.0.1:8086",
+      "project": "eda-mac-mobility"
+    },
+    {
+      "id": "kafka-console",
+      "name": "Redpanda Console (kubectl fallback)",
+      "enabled": false,
+      "namespace": "eda-telemetry",
+      "resource": "svc/redpanda-console",
+      "localPort": 8088,
+      "remotePort": 8080,
+      "healthUrl": "http://127.0.0.1:8088/admin/health",
+      "openUrl": "http://127.0.0.1:8088",
+      "project": "eda-mac-mobility",
+      "note": "Prefer EDA HttpProxy: https://127.0.0.1:9443/core/httpproxy/v1/kafka-console/"
+    }
+  ]
+}

@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EDA MAC Attachment History</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --panel: #1a2332;
+      --border: #2d3a4f;
+      --text: #e7ecf3;
+      --muted: #8b9cb3;
+      --green: #3dd68c;
+      --yellow: #f5c542;
+      --blue: #5b9cf5;
+      --red: #f07178;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    h1 { margin: 0 0 0.25rem; font-size: 1.35rem; font-weight: 600; }
+    .sub { color: var(--muted); font-size: 0.9rem; }
+    main { max-width: 1100px; margin: 0 auto; padding: 1.25rem 1.5rem 2rem; }
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: end;
+      margin-bottom: 1.25rem;
+    }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; }
+    input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.55rem 0.75rem;
+      border-radius: 6px;
+      min-width: 220px;
+      font-size: 0.95rem;
+    }
+    button {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      padding: 0.6rem 1.1rem;
+      border-radius: 6px;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.08); }
+    button:disabled { opacity: 0.5; cursor: wait; }
+    .loading {
+      display: none;
+      margin: 0.75rem 0 1rem;
+      padding: 0.75rem 1rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+    }
+    .loading.active { display: block; }
+    .loading strong { color: var(--text); }
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 0.75rem;
+      margin-bottom: 1.25rem;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+    }
+    .card h2 {
+      margin: 0 0 0.5rem;
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .big { font-size: 1.35rem; font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 4px;
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+    .leaf-1 { background: rgba(61, 214, 140, 0.2); color: var(--green); }
+    .leaf-4 { background: rgba(245, 197, 66, 0.2); color: var(--yellow); }
+    .other { background: rgba(91, 156, 245, 0.2); color: var(--blue); }
+    .keys-only { background: rgba(240, 113, 120, 0.15); color: var(--red); }
+    section { margin-top: 1.5rem; }
+    section h3 { margin: 0 0 0.75rem; font-size: 1rem; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: #141c28;
+      color: var(--muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr.switchover td { background: rgba(91, 156, 245, 0.08); }
+    .muted { color: var(--muted); }
+    .error {
+      background: rgba(240, 113, 120, 0.12);
+      border: 1px solid var(--red);
+      color: var(--red);
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      margin-bottom: 1rem;
+      white-space: pre-wrap;
+      font-size: 0.85rem;
+    }
+    .empty { color: var(--muted); font-style: italic; padding: 1rem 0; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MAC attachment history</h1>
+    <p class="sub">Authoritative source: Kafka <code>ncp-client-networks</code> (NCP Client Table onChange). Current state: NCP edactl.</p>
+  </header>
+  <main>
+    <form class="search-row" id="searchForm">
+      <div>
+        <label for="mac">MAC address</label>
+        <input id="mac" name="mac" placeholder="aa:c1:ab:9b:01:80" autocomplete="off" />
+      </div>
+      <div>
+        <label for="ip">IP (optional)</label>
+        <input id="ip" name="ip" placeholder="172.16.101.1" autocomplete="off" />
+      </div>
+      <div>
+        <label for="scan">Kafka messages to scan</label>
+        <input id="scan" name="scan" type="number" value="100" min="50" max="500" style="min-width:100px" title="100 is fast (~5s). 200+ can take 1–2 min." />
+      </div>
+      <button type="submit" id="btnSearch">Search</button>
+    </form>
+
+    <div id="loading" class="loading">
+      <strong>Loading…</strong> Querying NCP + scanning Kafka (<span id="loadingScan">100</span> messages).
+      Large scans (200+) can take 1–2 minutes — use 100 for a quick view.
+    </div>
+
+    <div id="error" class="error" style="display:none"></div>
+
+    <div class="cards" id="cards" style="display:none">
+      <div class="card">
+        <h2>NCP now (edactl)</h2>
+        <div id="ncpNow" class="big">—</div>
+        <div id="ncpDetail" class="muted"></div>
+      </div>
+      <div class="card">
+        <h2>Kafka latest</h2>
+        <div id="kafkaNow" class="big">—</div>
+        <div id="kafkaDetail" class="muted"></div>
+      </div>
+      <div class="card">
+        <h2>Scan window</h2>
+        <div id="scanInfo" class="big">—</div>
+        <div class="muted">Switchover steps in window</div>
+      </div>
+    </div>
+
+    <section id="switchSection" style="display:none">
+      <h3>Switchover timeline</h3>
+      <p class="muted">Leaf changes only (consecutive same-leaf events collapsed).</p>
+      <table>
+        <thead>
+          <tr><th>#</th><th>Time (UTC)</th><th>From</th><th>To</th><th>Interface</th></tr>
+        </thead>
+        <tbody id="switchBody"></tbody>
+      </table>
+    </section>
+
+    <section id="eventSection" style="display:none">
+      <h3>All Kafka events (newest last)</h3>
+      <table>
+        <thead>
+          <tr><th>Time (UTC)</th><th>Event</th><th>Leaf</th><th>Interface</th><th>IP</th></tr>
+        </thead>
+        <tbody id="eventBody"></tbody>
+      </table>
+    </section>
+  </main>
+  <script>
+    function leafBadge(node) {
+      if (!node) return '<span class="badge keys-only">—</span>';
+      const cls = node === 'leaf-1' ? 'leaf-1' : node === 'leaf-4' ? 'leaf-4' : 'other';
+      return `<span class="badge ${cls}">${node}</span>`;
+    }
+
+    function showError(msg) {
+      const el = document.getElementById('error');
+      el.textContent = msg;
+      el.style.display = msg ? 'block' : 'none';
+    }
+
+    async function loadHistory(mac, ip, scan) {
+      const btn = document.getElementById('btnSearch');
+      const loading = document.getElementById('loading');
+      const scanN = scan || '100';
+      btn.disabled = true;
+      loading.classList.add('active');
+      document.getElementById('loadingScan').textContent = scanN;
+      showError('');
+      const params = new URLSearchParams();
+      if (mac) params.set('mac', mac);
+      if (ip) params.set('ip', ip);
+      if (scanN) params.set('scan', scanN);
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 120000);
+      try {
+        const res = await fetch('/api/history?' + params.toString(), { signal: ctrl.signal });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || res.statusText);
+        render(data);
+      } catch (e) {
+        const msg = e.name === 'AbortError'
+          ? 'Timed out after 2 minutes — try scan=100 or refresh and retry.'
+          : String(e.message || e);
+        showError(msg);
+        document.getElementById('cards').style.display = 'none';
+        document.getElementById('switchSection').style.display = 'none';
+        document.getElementById('eventSection').style.display = 'none';
+      } finally {
+        clearTimeout(timer);
+        loading.classList.remove('active');
+        btn.disabled = false;
+      }
+    }
+
+    function render(data) {
+      document.getElementById('cards').style.display = 'grid';
+      const ncp = data.ncp_current;
+      const latest = data.latest_kafka;
+      const ncpEl = document.getElementById('ncpNow');
+      const kafkaEl = document.getElementById('kafkaNow');
+      if (ncp && ncp.node) {
+        ncpEl.innerHTML = leafBadge(ncp.node);
+        document.getElementById('ncpDetail').textContent =
+          `${ncp.interface || '?'} · ${ncp.ip || ''} · ${ncp.mac || ''}`;
+      } else {
+        ncpEl.textContent = 'No row';
+        document.getElementById('ncpDetail').textContent = '';
+      }
+      if (latest && latest.node) {
+        kafkaEl.innerHTML = leafBadge(latest.node);
+        document.getElementById('kafkaDetail').textContent =
+          `${latest.interface || '?'} · ${latest.time || ''}`;
+      } else {
+        kafkaEl.textContent = 'No attachment in window';
+        document.getElementById('kafkaDetail').textContent = '';
+      }
+      document.getElementById('scanInfo').textContent =
+        `${data.scan.switchover_steps} flips / ${data.scan.matched} events`;
+
+      const sw = data.switchovers || [];
+      const swBody = document.getElementById('switchBody');
+      swBody.innerHTML = '';
+      document.getElementById('switchSection').style.display = 'block';
+      if (!sw.length) {
+        swBody.innerHTML = '<tr><td colspan="5" class="empty">No leaf change in scan window</td></tr>';
+      } else {
+        sw.forEach((s, i) => {
+          const tr = document.createElement('tr');
+          tr.className = 'switchover';
+          tr.innerHTML = `<td>${i + 1}</td><td>${s.time || '—'}</td><td>${s.from_node || '—'}</td><td>${leafBadge(s.node)}</td><td>${s.interface || '—'}</td>`;
+          swBody.appendChild(tr);
+        });
+      }
+
+      const evBody = document.getElementById('eventBody');
+      evBody.innerHTML = '';
+      document.getElementById('eventSection').style.display = 'block';
+      const events = data.events || [];
+      if (!events.length) {
+        evBody.innerHTML = '<tr><td colspan="5" class="empty">No messages matched</td></tr>';
+      } else {
+        events.forEach(ev => {
+          const tr = document.createElement('tr');
+          const kind = ev.kind === 'attachment' ? 'attachment' : 'keys-only';
+          tr.innerHTML = `<td>${ev.time || '—'}</td><td>${kind}</td><td>${ev.node ? leafBadge(ev.node) : '—'}</td><td>${ev.interface || '—'}</td><td>${ev.ip || '—'}</td>`;
+          evBody.appendChild(tr);
+        });
+      }
+    }
+
+    document.getElementById('searchForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const mac = document.getElementById('mac').value.trim();
+      const ip = document.getElementById('ip').value.trim();
+      const scan = document.getElementById('scan').value.trim();
+      if (!mac && !ip) {
+        showError('Enter a MAC or IP');
+        return;
+      }
+      loadHistory(mac, ip, scan);
+    });
+
+    const qs = new URLSearchParams(location.search);
+    if (qs.get('mac')) document.getElementById('mac').value = qs.get('mac');
+    if (qs.get('ip')) document.getElementById('ip').value = qs.get('ip');
+    if (qs.get('mac') || qs.get('ip')) loadHistory(qs.get('mac') || '', qs.get('ip') || '', qs.get('scan') || '100');
+  </script>
+</body>
+</html>

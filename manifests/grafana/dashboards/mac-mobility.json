@@ -1,0 +1,216 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "NCP attachment polled from EDB by mac-move-correlator → Pushgateway. Requires ENABLE_CORRELATOR=1 ./scripts/setup.sh",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "thresholds": { "mode": "absolute", "steps": [{ "color": "green", "value": null }] }
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 5, "w": 8, "x": 0, "y": 0 },
+      "id": 10,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "name"
+      },
+      "targets": [
+        {
+          "expr": "max by (node) (mac_on_leaf{mac=~\"(?i)$mac\"})",
+          "instant": true,
+          "legendFormat": "{{node}}",
+          "refId": "A"
+        }
+      ],
+      "title": "MAC active on leaf (NCP)",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Access port from NCP correlator (mac_attachment_current).",
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 5, "w": 8, "x": 8, "y": 0 },
+      "id": 11,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "none",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false },
+        "textMode": "name"
+      },
+      "targets": [
+        {
+          "expr": "max by (interface) (mac_attachment_current{mac=~\"(?i)$mac\"})",
+          "instant": true,
+          "legendFormat": "{{interface}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Attachment interface",
+      "type": "stat"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "Discrete mac_move events when correlator detects node change between polls.",
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 5, "w": 8, "x": 16, "y": 0 },
+      "id": 12,
+      "options": { "showHeader": true },
+      "targets": [
+        {
+          "expr": "mac_move{mac=~\"(?i)$mac\"}",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "MAC move events (correlator)",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "One bar per MAC: green=leaf-1 (+1), yellow=leaf-4 (+2). NCP via correlator only (not EVPN). Gaps = correlator down. Sharp flip at spoof; no stale yellow tail.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "thresholds" },
+          "custom": { "fillOpacity": 100, "lineWidth": 0 },
+          "mappings": [
+            {
+              "options": {
+                "1": { "color": "green", "index": 0, "text": "leaf-1" },
+                "2": { "color": "yellow", "index": 1, "text": "leaf-4" },
+                "3": { "color": "blue", "index": 2, "text": "leaf-2" },
+                "4": { "color": "orange", "index": 3, "text": "leaf-3" }
+              },
+              "type": "value"
+            }
+          ],
+          "max": 4,
+          "min": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "transparent", "value": null },
+              { "color": "green", "value": 1 },
+              { "color": "yellow", "value": 2 },
+              { "color": "blue", "value": 3 },
+              { "color": "orange", "value": 4 }
+            ]
+          },
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 5 },
+      "id": 13,
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "mergeValues": true,
+        "rowHeight": 0.9,
+        "showValue": "never"
+      },
+      "targets": [
+        {
+          "expr": "last_over_time(mac_attachment_state{mac=~\"(?i)$mac\"}[5m])",
+          "legendFormat": "NCP attachment",
+          "refId": "A"
+        }
+      ],
+      "title": "Attachment history — MAC on leaf over time",
+      "type": "state-timeline"
+    },
+    {
+      "gridPos": { "h": 3, "w": 24, "x": 0, "y": 13 },
+      "id": 14,
+      "options": {
+        "code": { "language": "markdown", "showLineNumbers": false },
+        "content": "**Timeline:** solid green/yellow while correlator is up (1=leaf-1, 2=leaf-4). **Gaps** = correlator pod restarted (e.g. `./scripts/setup.sh` rolls it; ~3–5 min bootstrap). Not missing NCP. **Move events** populate after `./scripts/run-on-wsl.sh spoof` while correlator is running. **Panels below** = SRL FDB only — not attachment."
+      },
+      "title": "Read me",
+      "type": "text"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "NCP Remote Write — MAC/IP/BD only until eda-prw lands node/interface labels.",
+      "fieldConfig": { "defaults": {}, "overrides": [] },
+      "gridPos": { "h": 6, "w": 24, "x": 0, "y": 16 },
+      "id": 5,
+      "options": { "showHeader": true },
+      "targets": [
+        {
+          "expr": "last_over_time({__name__=\"ncp_client_networks\", networks_mac=~\"(?i)$mac\"}[15m])",
+          "format": "table",
+          "instant": true,
+          "refId": "A"
+        }
+      ],
+      "title": "NCP endpoint (Prom RW — no leaf label yet)",
+      "type": "table"
+    },
+    {
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "description": "SRL FDB churn per leaf — includes EVPN. Do not use for which leaf owns the client.",
+      "fieldConfig": {
+        "defaults": {
+          "color": { "mode": "palette-classic" },
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 85,
+            "lineWidth": 0,
+            "stacking": { "mode": "none" }
+          },
+          "max": 1,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "gridPos": { "h": 7, "w": 24, "x": 0, "y": 22 },
+      "id": 1,
+      "options": {
+        "legend": { "displayMode": "list", "placement": "bottom", "showLegend": true },
+        "tooltip": { "mode": "multi", "sort": "none" }
+      },
+      "targets": [
+        {
+          "expr": "max by (node_name) (changes({__name__=\"srl_mac_table\", mac_address=~\"(?i)$mac\", network_instance_name=\"bd-1\"}[10m]))",
+          "legendFormat": "{{node_name}} (FDB only)",
+          "refId": "A"
+        }
+      ],
+      "title": "SRL FDB activity (supplementary — not attachment)",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "tags": ["eda", "mac-mobility"],
+  "templating": {
+    "list": [
+      {
+        "current": { "text": "", "value": "" },
+        "description": "Paste NCP MAC from: ./scripts/run-on-wsl.sh spoof-status",
+        "label": "MAC (NCP)",
+        "name": "mac",
+        "options": [{ "selected": true, "text": "", "value": "" }],
+        "query": "",
+        "type": "textbox"
+      }
+    ]
+  },
+  "time": { "from": "now-3h", "to": "now" },
+  "timezone": "browser",
+  "title": "EDA MAC Mobility",
+  "uid": "eda-mac-mobility",
+  "version": 10
+}
