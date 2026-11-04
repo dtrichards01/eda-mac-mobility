@@ -1,5 +1,6 @@
 .env
 *.log
+nohup.out
 .DS_Store
 .lab/
 scripts/port-forwards.local.json
