@@ -1,0 +1,107 @@
+# Remote Write Authorization header test: an echo server logs the headers EDA sends
+# for each Destination variant. NAC wants "Authorization: sk_live_<key>" with no scheme.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nac-rw-test
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: echo
+  namespace: nac-rw-test
+data:
+  echo.py: |
+    import http.server, sys
+    class H(http.server.BaseHTTPRequestHandler):
+        def do_POST(self):
+            self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            auth = self.headers.get_all("Authorization") or []
+            print(f"path={self.path} authorization={auth!r} x-api-key={self.headers.get('X-API-Key')!r}", flush=True)
+            self.send_response(204)
+            self.end_headers()
+        def log_message(self, *a):
+            pass
+    http.server.HTTPServer(("0.0.0.0", 8080), H).serve_forever()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: echo
+  namespace: nac-rw-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: rw-echo}
+  template:
+    metadata:
+      labels: {app: rw-echo}
+    spec:
+      containers:
+        - name: echo
+          image: python:3.12-alpine
+          command: ["python3", "-u", "/app/echo.py"]
+          ports: [{containerPort: 8080}]
+          volumeMounts: [{name: app, mountPath: /app}]
+      volumes:
+        - name: app
+          configMap: {name: echo}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: echo
+  namespace: nac-rw-test
+spec:
+  selector: {app: rw-echo}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+# A: authorization with an empty type
+apiVersion: remotewrite.eda.nokia.com/v1
+kind: Destination
+metadata: {name: rw-auth-a-empty-type, namespace: clab-3-tier-leaf-spine-dcgw}
+spec:
+  url: http://echo.nac-rw-test.svc.cluster.local:8080/a-empty-type
+  authorization: {type: "", credentials: sk_live_test_A}
+  writeOptions: {flushInterval: 5s}
+---
+# B: custom Authorization header only
+apiVersion: remotewrite.eda.nokia.com/v1
+kind: Destination
+metadata: {name: rw-auth-b-header, namespace: clab-3-tier-leaf-spine-dcgw}
+spec:
+  url: http://echo.nac-rw-test.svc.cluster.local:8080/b-header
+  writeOptions:
+    flushInterval: 5s
+    headers:
+      - {name: Authorization, value: sk_live_test_B}
+---
+# C: authorization type APIKey
+apiVersion: remotewrite.eda.nokia.com/v1
+kind: Destination
+metadata: {name: rw-auth-c-apikey, namespace: clab-3-tier-leaf-spine-dcgw}
+spec:
+  url: http://echo.nac-rw-test.svc.cluster.local:8080/c-apikey
+  authorization: {type: APIKey, credentials: sk_live_test_C}
+  writeOptions: {flushInterval: 5s}
+---
+# D: default Bearer, for reference
+apiVersion: remotewrite.eda.nokia.com/v1
+kind: Destination
+metadata: {name: rw-auth-d-bearer, namespace: clab-3-tier-leaf-spine-dcgw}
+spec:
+  url: http://echo.nac-rw-test.svc.cluster.local:8080/d-bearer
+  authorization: {credentials: sk_live_test_D}
+  writeOptions: {flushInterval: 5s}
+---
+apiVersion: remotewrite.eda.nokia.com/v1
+kind: Export
+metadata: {name: rw-auth-test, namespace: clab-3-tier-leaf-spine-dcgw}
+spec:
+  destinations: [rw-auth-a-empty-type, rw-auth-b-header, rw-auth-c-apikey, rw-auth-d-bearer]
+  exports:
+    - path: .namespace.clienttables.networks
+      mode: periodic
+      interval: 10s
+      metricName: {regex: ".*", replacement: rw_auth_test}
+      where: (.namespace.name = "clab-3-tier-leaf-spine-dcgw")

@@ -265,3 +265,4 @@ kubectl -n eda-system exec deploy/eda-toolbox -- \
 - [Nokia Remote Write app](https://docs.eda.dev/26.8/apps/remote-write/)
 - [NCP NetworksClientProviderInstance](https://docs.eda.dev/26.8/apps/services.eda.nokia.com/resources/networksclientproviderinstance/)
 - [Prometheus TSDB access](prometheus-tsdb.md)
+- [Raw API key Authorization header](remote-write-auth-test.md) — use `writeOptions.headers`, not `authorization.type`

@@ -1,0 +1,122 @@
+# Three-broker Redpanda cluster on one host, three ports (NAC layout).
+# The brokers share one pod IP, so each needs its own kafka, rpc, admin,
+# pandaproxy and schema-registry port. Each advertises nac:<its port>.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: nac-kafka-test
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nac
+  namespace: nac-kafka-test
+spec:
+  selector:
+    app: nac-kafka
+  ports:
+    - {name: broker-1, port: 47501, targetPort: 47501}
+    - {name: broker-2, port: 47502, targetPort: 47502}
+    - {name: broker-3, port: 47503, targetPort: 47503}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nac-kafka
+  namespace: nac-kafka-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nac-kafka
+  template:
+    metadata:
+      labels:
+        app: nac-kafka
+    spec:
+      containers:
+        - name: broker-1
+          image: docker.redpanda.com/redpandadata/redpanda:v24.2.4
+          command: ["/bin/bash", "-c"]
+          args:
+            - >-
+              rpk redpanda config set redpanda.admin '[{"address":"0.0.0.0","port":9644}]' &&
+              exec rpk redpanda start
+              --kafka-addr=internal://0.0.0.0:47501
+              --advertise-kafka-addr=internal://nac.nac-kafka-test.svc.cluster.local:47501
+              --rpc-addr=0.0.0.0:33145
+              --advertise-rpc-addr=127.0.0.1:33145
+              --seeds=127.0.0.1:33145,127.0.0.1:33146,127.0.0.1:33147
+              --pandaproxy-addr=0.0.0.0:8082
+              --schema-registry-addr=0.0.0.0:8081
+              --mode=dev-container --smp=1 --memory=512M --overprovisioned
+              --default-log-level=warn
+          ports:
+            - containerPort: 47501
+          readinessProbe:
+            tcpSocket: {port: 47501}
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {memory: 768Mi}
+          volumeMounts:
+            - {name: data-1, mountPath: /var/lib/redpanda/data}
+        - name: broker-2
+          image: docker.redpanda.com/redpandadata/redpanda:v24.2.4
+          command: ["/bin/bash", "-c"]
+          args:
+            - >-
+              rpk redpanda config set redpanda.admin '[{"address":"0.0.0.0","port":9645}]' &&
+              exec rpk redpanda start
+              --kafka-addr=internal://0.0.0.0:47502
+              --advertise-kafka-addr=internal://nac.nac-kafka-test.svc.cluster.local:47502
+              --rpc-addr=0.0.0.0:33146
+              --advertise-rpc-addr=127.0.0.1:33146
+              --seeds=127.0.0.1:33145,127.0.0.1:33146,127.0.0.1:33147
+              --pandaproxy-addr=0.0.0.0:8092
+              --schema-registry-addr=0.0.0.0:8091
+              --mode=dev-container --smp=1 --memory=512M --overprovisioned
+              --default-log-level=warn
+          ports:
+            - containerPort: 47502
+          readinessProbe:
+            tcpSocket: {port: 47502}
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {memory: 768Mi}
+          volumeMounts:
+            - {name: data-2, mountPath: /var/lib/redpanda/data}
+        - name: broker-3
+          image: docker.redpanda.com/redpandadata/redpanda:v24.2.4
+          command: ["/bin/bash", "-c"]
+          args:
+            - >-
+              rpk redpanda config set redpanda.admin '[{"address":"0.0.0.0","port":9646}]' &&
+              exec rpk redpanda start
+              --kafka-addr=internal://0.0.0.0:47503
+              --advertise-kafka-addr=internal://nac.nac-kafka-test.svc.cluster.local:47503
+              --rpc-addr=0.0.0.0:33147
+              --advertise-rpc-addr=127.0.0.1:33147
+              --seeds=127.0.0.1:33145,127.0.0.1:33146,127.0.0.1:33147
+              --pandaproxy-addr=0.0.0.0:8102
+              --schema-registry-addr=0.0.0.0:8101
+              --mode=dev-container --smp=1 --memory=512M --overprovisioned
+              --default-log-level=warn
+          ports:
+            - containerPort: 47503
+          readinessProbe:
+            tcpSocket: {port: 47503}
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {memory: 768Mi}
+          volumeMounts:
+            - {name: data-3, mountPath: /var/lib/redpanda/data}
+      volumes:
+        - {name: data-1, emptyDir: {}}
+        - {name: data-2, emptyDir: {}}
+        - {name: data-3, emptyDir: {}}

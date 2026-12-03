@@ -41,6 +41,9 @@ run_one() {
         "${DST}/scripts/kafka-verify.sh" "${2:-ncp-client-networks}"
       fi
       ;;
+    kafka-3broker) EDA_MAC_MOBILITY_ROOT="${SRC}" "${DST}/scripts/kafka-3broker-test.sh" ;;
+    kafka-mixed) EDA_MAC_MOBILITY_ROOT="${SRC}" "${DST}/scripts/kafka-mixed-cluster-test.sh" ;;
+    rw-auth) EDA_MAC_MOBILITY_ROOT="${SRC}" "${DST}/scripts/rw-auth-test.sh" ;;
     streams)      EDA_MAC_MOBILITY_ROOT="${SRC}" "${DST}/scripts/apply-edb-streams.sh" ;;
     kafka-ui)     EDA_MAC_MOBILITY_ROOT="${SRC}" "${DST}/scripts/open-kafka-console.sh" "${@:2}" ;;
     pf|prom-pf)   "${DST}/scripts/prometheus-pf.sh" "${2:-start}" ;;
@@ -61,7 +64,7 @@ run_one() {
       ;;
     /) ;; # ignore path separators: setup / spoof
     *)
-      echo "usage: $0 [clients|discover|setup|streams|spoof|spoof-status|keepalive|verify|open|grafana|influx|mac-history|pf|gf-pf|ix-pf|pf-status|pf-start|pf-ensure|pf-watch|kafka|kafka-verify|kafka-ui|correlator|all] ..." >&2
+      echo "usage: $0 [clients|discover|setup|streams|spoof|spoof-status|keepalive|verify|open|grafana|influx|mac-history|pf|gf-pf|ix-pf|pf-status|pf-start|pf-ensure|pf-watch|kafka|kafka-verify|kafka-3broker|kafka-mixed|rw-auth|kafka-ui|correlator|all] ..." >&2
       echo "       Multiple commands run in order, e.g. $0 setup spoof" >&2
       exit 1
       ;;

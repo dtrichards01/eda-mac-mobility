@@ -58,6 +58,8 @@ Stub redirect in `eda-branch-lab/manifests/ncp-prometheus/README.md`.
 10. **Port-forwards** — `scripts/lab-port-forwards.ps1 watch-bg` (Windows); spoof ends with `pf-ensure`.
 11. **MAC history viewer** — lab app on Redpanda data; not a Redpanda extension. `EDA_MAC_MOBILITY_ROOT` must point at source repo when run via `/tmp` copy.
 12. **Keep Prometheus and Kafka running.** They are the comparison demo: Remote Write does not carry leaf/port, Kafka is raw JSON you have to diff. Do not stop them. The history you show as the answer is still the InfluxDB Export.
+13. **Several Kafka broker addresses = bootstrap list, not fan-out.** Validated 2026-11-20 with a real 3-broker Redpanda cluster (`./scripts/run-on-wsl.sh kafka-3broker`): each record goes once to the partition leader and follows leadership moves; copies on other brokers come from replication. `Broker connection failed` exporter log lines for non-leader brokers are log-only, no alarm. Results: `docs/kafka-multi-broker-test.md`. Mixing independent clusters in one list (`./scripts/run-on-wsl.sh kafka-mixed`): each event goes to ONE cluster, chosen at random per producer start; use one producer per cluster.
+14. **Remote Write raw API key (`Authorization: sk_live_...`, no scheme)** → `writeOptions.headers: [{name: Authorization, value: ...}]`. `authorization` sends `<type> <credentials>` (`APIKey x`, default `Bearer x`); empty type sends nothing. Validated 2026-11-20 with `./scripts/run-on-wsl.sh rw-auth`; `docs/remote-write-auth-test.md`.
 
 See `docs/attachment-alignment.md`, `docs/customer-integration.md`, `docs/mac-history-viewer.md`.
 
@@ -116,6 +118,8 @@ See `docs/customer-integration.md`, `docs/ncp-kafka-vs-remote-write.md`.
 | `docs/ui-interpretation-guide.md` | InfluxDB Table, Mosaic, spoof, optional Prom/Kafka |
 | `docs/remote-write-exports.md` | Export/Destination CR reference |
 | `docs/kafka-exports.md` | ClusterProducer, topics |
+| `docs/kafka-multi-broker-test.md` | 3-broker test: one record per event, to the leader only |
+| `docs/remote-write-auth-test.md` | Raw API key Authorization header via `writeOptions.headers` |
 | `docs/prometheus-tsdb.md` | Port-forward, PromQL |
 | `docs/influxdb-install.md` | InfluxDB OSS 2.7 + EDA app install steps |
 | `docs/wsl-lab.md` | Topology, recovery |

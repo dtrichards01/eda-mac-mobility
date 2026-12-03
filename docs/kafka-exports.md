@@ -97,3 +97,4 @@ Fallback: `mac-move-correlator` polls EDB and pushes `mac_move` to Pushgateway (
 
 - [Nokia Kafka Exporter app](https://docs.eda.dev/26.8/apps/kafka/)
 - [Remote Write exports](remote-write-exports.md) — Prometheus path for TSDB history
+- [Several broker addresses in one producer](kafka-multi-broker-test.md) — 3-broker test: each record goes once to the partition leader, not to every broker

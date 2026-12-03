@@ -1,0 +1,18 @@
+# One EDA ClusterProducer with three bootstrap addresses on the same host,
+# the same shape as the NAC request (ports 47501, 47502, 47503).
+apiVersion: kafka.eda.nokia.com/v1
+kind: ClusterProducer
+metadata:
+  name: nac-3broker-test
+  namespace: eda-system
+spec:
+  brokers: nac.nac-kafka-test.svc.cluster.local:47501,nac.nac-kafka-test.svc.cluster.local:47502,nac.nac-kafka-test.svc.cluster.local:47503
+  requiredAcks: waitForAll
+  maxRetry: 3
+  timeout: 10s
+  compressionCodec: none
+  exports:
+    - topic: nac-test
+      path: .namespace.alarms.v1.alarm
+      mode: onChange
+      where: (.namespace.name = "clab-3-tier-leaf-spine-dcgw" and type = "NacBrokerProbe")
